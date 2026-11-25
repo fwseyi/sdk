@@ -20,6 +20,8 @@ describe('Claude agent tools', () => {
     expect(result.metaAddress).toBe(metaAddress);
     expect(result.signingRequired).toBe(true);
     expect(result.tx).toBeDefined();
+    expect(result.tx).not.toHaveProperty('metadata');
+    expect(result.tx).not.toHaveProperty('memo');
   });
 
   test('scan tool returns matches for a synthetic announcement batch', async () => {
@@ -62,6 +64,7 @@ describe('Claude agent tools', () => {
     expect(result.kind).toBe('withdraw');
     expect(result.signingRequired).toBe(true);
     expect(result.tx).toBeDefined();
+    expect(result.tx).not.toHaveProperty('memo');
   });
 
   test('resolve-name tool returns a structured resolution payload', async () => {

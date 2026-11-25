@@ -28,6 +28,13 @@ interface Tracer {
 }
 ```
 
+The SDK applies one deterministic redaction policy before values reach a configured tracer.
+Sensitive attributes are replaced with `[REDACTED]`; credentialed URLs and bearer tokens are
+sanitized in free-form text. `recordException` receives a safe diagnostic object containing only
+`name`, redacted `message`, optional `code`, and redacted `context`—never the original `Error`,
+`cause`, keys, signatures, tokens, encrypted envelopes, or decrypted metadata. This also applies
+to spans obtained directly from `getTracer()` and to per-call tracer overrides.
+
 ### `setTracer` / `getTracer`
 
 ```ts

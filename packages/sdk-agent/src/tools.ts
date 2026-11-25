@@ -100,7 +100,6 @@ export function createClaudeAgentTools(context: ClaudeAgentToolContext = {}): Cl
                 memo: input.memo ?? '',
                 stealthAddress: stealthResult.stealthAddress,
                 ephemeralPubKey: bytesToHex(stealthResult.ephemeralPubKey),
-                metadata: stealthResult.viewTag.toString(16).padStart(2, '0'),
                 destination: input.destination ?? stealthResult.stealthAddress,
               },
               note: 'The agent prepares a stealth send plan. The sender must sign the transaction locally with their wallet.',
@@ -135,8 +134,6 @@ export function createClaudeAgentTools(context: ClaudeAgentToolContext = {}): Cl
               matches: matches.map((item) => ({
                 stealthAddress: item.stealthAddress,
                 ephemeralPubKey: item.ephemeralPubKey,
-                metadata: item.metadata,
-                stealthPrivateScalar: item.stealthPrivateScalar.toString(),
               })),
               count: matches.length,
             };
@@ -160,7 +157,6 @@ export function createClaudeAgentTools(context: ClaudeAgentToolContext = {}): Cl
               asset: input.asset ?? 'XLM',
               amount: input.amount,
               destination: input.destination ?? input.stealthAddress,
-              memo: input.memo ?? '',
             },
             note: 'The agent prepares a withdrawal plan. The stealth account owner must sign the transaction with their local wallet or key manager.',
           }),

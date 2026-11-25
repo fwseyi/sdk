@@ -1,3 +1,5 @@
+import { redactAttributes, redactException, type SafeTelemetryException } from './redaction';
+
 /**
  * A single unit of traced work, as emitted by a {@link Tracer}.
  *
@@ -8,7 +10,7 @@
 export interface Span {
   /** Attaches or overwrites one attribute on the span. */
   setAttribute(key: string, value: string | number | boolean): void;
-  /** Records an exception on the span. Does not end the span. */
+  /** Records a redacted {@link SafeTelemetryException} on the span. Does not end the span. */
   recordException(error: unknown): void;
   /** Ends the span. Call exactly once, regardless of success or failure. */
   end(): void;
@@ -58,6 +60,21 @@ const NOOP_SPAN: Span = {
   end() {},
 };
 
+function safeSpan(rawSpan: Span): Span {
+  return {
+    setAttribute: (key, value) =>
+      rawSpan.setAttribute(key, redactAttributes({ [key]: value })![key]),
+    recordException: (error) => rawSpan.recordException(redactException(error)),
+    end: () => rawSpan.end(),
+  };
+}
+
+function safeTracer(tracer: Tracer): Tracer {
+  return {
+    startSpan: (name, attributes) => safeSpan(tracer.startSpan(name, redactAttributes(attributes))),
+  };
+}
+
 /**
  * Tracer that creates no-op spans.
  *
@@ -82,7 +99,7 @@ let globalTracer: Tracer = NOOP_TRACER;
  * @see {@link getTracer}
  */
 export function setTracer(tracer?: Tracer | null): void {
-  globalTracer = tracer ?? NOOP_TRACER;
+  globalTracer = tracer ? safeTracer(tracer) : NOOP_TRACER;
 }
 
 /** Returns the currently configured tracer — the one set via {@link setTracer}, or the no-op tracer. */
@@ -106,7 +123,8 @@ export function withSpan<T>(
   fn: (span: Span) => T,
   tracer?: Tracer,
 ): T {
-  const span = (tracer ?? globalTracer).startSpan(name, attributes);
+  const target = tracer ? safeTracer(tracer) : globalTracer;
+  const span = target.startSpan(name, attributes);
 
   let result: T;
   try {

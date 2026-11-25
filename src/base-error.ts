@@ -1,4 +1,5 @@
 const DOCS_BASE_URL = 'https://docs.wraith.dev/sdk/errors';
+import { redact, redactText } from './redaction';
 
 export abstract class WraithError extends Error {
   abstract readonly code: string;
@@ -8,7 +9,9 @@ export abstract class WraithError extends Error {
     message: string,
     public readonly context?: Record<string, any>,
   ) {
-    super(message);
+    super(redactText(message));
+    const safeContext = redact(context) as Record<string, any> | undefined;
+    Object.defineProperty(this, 'context', { value: safeContext, enumerable: true });
 
     // Set prototype explicitly for correct instanceof behavior in ES5/older environments
     Object.setPrototypeOf(this, new.target.prototype);
@@ -22,7 +25,7 @@ export abstract class WraithError extends Error {
     this.docsLink = `${DOCS_BASE_URL}#${anchor}`;
 
     // Overwrite the message to include the docs link
-    this.message = `${message} (See ${this.docsLink})`;
+    this.message = `${redactText(message)} (See ${this.docsLink})`;
   }
 
   toJSON() {
